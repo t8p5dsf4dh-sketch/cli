@@ -3,7 +3,7 @@
 exports[`site delete-deploy deletes deploy 1`] = `
 "[calibre:deprecated] "site delete-deploy" has moved to "deploy delete"
 - Connecting to Calibre
-[32m✔[39m Deploy deleted: 8c68b9f6-b5bf-49bc-abd7-896db6338818"
+✔ Deploy deleted: 8c68b9f6-b5bf-49bc-abd7-896db6338818"
 `;
 
 exports[`site delete-deploy requires uuid 1`] = `

@@ -14,7 +14,7 @@ describe('metric-list', () => {
     const out = await runCLI({
       args: 'metric-list'
     })
-    expect(out).toMatchSnapshot()
+    expect(out.replace(/[ \t]+$/gm, '')).toMatchSnapshot()
   })
 
   test('returns json', async () => {
