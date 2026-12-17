@@ -1,9 +1,12 @@
 import express from 'express'
-import { execaCommand } from 'execa'
+import { execa } from 'execa'
+import { fileURLToPath } from 'node:url'
+
+const cliPath = fileURLToPath(new URL('../src/cli.js', import.meta.url))
 
 const runCLI = async ({ args = '', testForError = false }) => {
   try {
-    const { stdout, stderr } = await execaCommand(`calibre ${args}`, {
+    const { stdout, stderr } = await execa(process.execPath, [cliPath, args], {
       shell: true
     })
     if (testForError) return stderr

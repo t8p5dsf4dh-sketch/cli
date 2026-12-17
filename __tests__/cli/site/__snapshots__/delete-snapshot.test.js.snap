@@ -3,7 +3,7 @@
 exports[`site delete-snapshot deletes snapshot 1`] = `
 "[calibre:deprecated] "site delete-snapshot" has moved to "synthetic delete-snapshot"
 - Connecting to Calibre
-[32m✔[39m Snapshot deleted: 14"
+✔ Snapshot deleted: 14"
 `;
 
 exports[`site delete-snapshot requires id 1`] = `

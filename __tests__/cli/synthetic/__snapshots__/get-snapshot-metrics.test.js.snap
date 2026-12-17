@@ -2,7 +2,7 @@
 
 exports[`synthetic get-snapshot-metrics returns no snapshot error 1`] = `
 "- Connecting to Calibre
-[31m✖[39m Connecting to Calibre
+✖ Connecting to Calibre
 
 
  Error: Snapshot not found 
