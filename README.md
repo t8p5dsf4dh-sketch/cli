@@ -58,6 +58,7 @@ Or alternately, set [`CALIBRE_API_TOKEN` environment variable](https://calibreap
 - **Chrome UX Report data**. Access origin-level and URL-specific CrUX data directly from the CLI.
 - **Use Calibre within CI/CD**. Every command has a `--json` flag for machine-readable output.
 - **Script any action**. We export all API methods to the Calibre `npm` package.
+- **Monitor your device**. View CPU, memory, disk, and network metrics in the terminal, browser, or Electron desktop window.
 
 ## 🛠 Usage
 
@@ -88,6 +89,23 @@ $ calibre synthetic
 ```
 
 or [see all commands](CLI_COMMANDS.md) in this repository or [Calibre’s documentation](https://calibreapp.com/docs/automation/cli-commands).
+
+## Device monitor
+
+The device monitor is a local utility and does not require a Calibre API token:
+
+```bash
+# Live terminal view
+npm run monitor
+
+# Browser dashboard at http://127.0.0.1:4780
+npm run monitor:web
+
+# Electron desktop window
+npm run monitor:desktop
+```
+
+The desktop mode requires the development dependencies to be installed.
 
 In Node, you can use the either ES Modules or CommonJS versions accordingly:
 

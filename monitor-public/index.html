@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitor del dispositivo</title>
+  <style>
+    :root { color-scheme: dark; --bg:#09111f; --panel:#111d2e; --line:#25364d; --text:#eef4ff; --muted:#96a7bf; --cyan:#5eead4; --blue:#60a5fa; --yellow:#facc15; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:320px; background:var(--bg); color:var(--text); font:14px/1.4 Inter,system-ui,sans-serif; }
+    main { max-width:1200px; margin:auto; padding:24px; }
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+    h1 { margin:0; font-size:24px; } h2 { margin:0 0 14px; font-size:16px; }
+    #status { color:var(--cyan); } #status.offline { color:#fb7185; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; }
+    .metric { display:flex; justify-content:space-between; align-items:end; margin-bottom:12px; }
+    .metric strong { font-size:32px; } .muted { color:var(--muted); }
+    .bar { height:10px; background:#1d2b40; border-radius:99px; overflow:hidden; }
+    .bar span { display:block; height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,var(--cyan),var(--blue)); transition:width .3s; }
+    .stats { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+    .stat { background:#0c1727; border-radius:10px; padding:12px; }
+    .stat strong { display:block; font-size:18px; margin-top:4px; }
+    #interfaces { display:grid; gap:8px; }
+    .interface { display:flex; justify-content:space-between; border-top:1px solid var(--line); padding-top:8px; }
+    canvas { width:100%; height:90px; }
+    @media(max-width:760px){ .grid{grid-template-columns:1fr;} main{padding:14px;} }
+  </style>
+</head>
+<body>
+<main>
+  <header><div><h1>Monitor del dispositivo</h1><span class="muted" id="machine">Detectando...</span></div><span id="status">● En línea</span></header>
+  <section class="grid">
+    <article class="panel"><h2>CPU</h2><div class="metric"><strong id="cpu">0%</strong><span class="muted" id="cpuInfo"></span></div><div class="bar"><span id="cpuBar"></span></div><canvas id="cpuChart"></canvas></article>
+    <article class="panel"><h2>Memoria RAM</h2><div class="metric"><strong id="ram">0%</strong><span class="muted" id="ramInfo"></span></div><div class="bar"><span id="ramBar"></span></div></article>
+    <article class="panel"><h2>Almacenamiento</h2><div class="metric"><strong id="disk">0%</strong><span class="muted" id="diskInfo"></span></div><div class="bar"><span id="diskBar"></span></div></article>
+    <article class="panel"><h2>Red</h2><div class="stats"><div class="stat"><span class="muted">Descarga</span><strong id="download">0 B/s</strong></div><div class="stat"><span class="muted">Carga</span><strong id="upload">0 B/s</strong></div></div></article>
+    <article class="panel" style="grid-column:1/-1"><h2>Interfaces de red</h2><div id="interfaces"></div></article>
+  </section>
+</main>
+<script>
+  const $ = id => document.getElementById(id)
+  const cpuHistory = []
+  const formatBytes = bytes => {
+    if (!bytes) return '0 B'
+    const units=['B','KB','MB','GB','TB']; const i=Math.min(Math.floor(Math.log(bytes)/Math.log(1024)),units.length-1)
+    return `${(bytes/1024**i).toFixed(i?1:0)} ${units[i]}`
+  }
+  const drawChart = () => {
+    const canvas=$('cpuChart'), ctx=canvas.getContext('2d')
+    const ratio=window.devicePixelRatio||1; canvas.width=canvas.clientWidth*ratio; canvas.height=canvas.clientHeight*ratio
+    ctx.scale(ratio,ratio); ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight)
+    ctx.strokeStyle='#25364d'; ctx.lineWidth=1
+    for(let y=0;y<4;y++) { const yy=y*canvas.clientHeight/3; ctx.beginPath(); ctx.moveTo(0,yy); ctx.lineTo(canvas.clientWidth,yy); ctx.stroke() }
+    if(cpuHistory.length<2) return
+    ctx.strokeStyle='#5eead4'; ctx.lineWidth=2; ctx.beginPath()
+    cpuHistory.forEach((value,index)=>{ const x=index*(canvas.clientWidth/(cpuHistory.length-1)); const y=canvas.clientHeight-(value/100)*canvas.clientHeight; index?ctx.lineTo(x,y):ctx.moveTo(x,y) })
+    ctx.stroke()
+  }
+  const update = async () => {
+    try {
+      const data=await fetch('/api/metrics',{cache:'no-store'}).then(r=>r.json())
+      $('machine').textContent=`${data.hostname} · ${data.platform}`
+      $('status').textContent='● En línea'; $('status').className=''
+      $('cpu').textContent=`${data.cpu.percent.toFixed(1)}%`; $('cpuInfo').textContent=`${data.cpu.cores} núcleos · carga ${data.cpu.load.map(v=>v.toFixed(2)).join(', ')}`; $('cpuBar').style.width=`${data.cpu.percent}%`
+      $('ram').textContent=`${data.memory.percent.toFixed(1)}%`; $('ramInfo').textContent=`${formatBytes(data.memory.used)} de ${formatBytes(data.memory.total)}`; $('ramBar').style.width=`${data.memory.percent}%`
+      $('disk').textContent=`${data.disk.percent.toFixed(1)}%`; $('diskInfo').textContent=`${formatBytes(data.disk.used)} de ${formatBytes(data.disk.total)}`; $('diskBar').style.width=`${data.disk.percent}%`
+      $('download').textContent=`${formatBytes(data.network.receivedPerSecond)}/s`; $('upload').textContent=`${formatBytes(data.network.transmittedPerSecond)}/s`
+      const interfaceRows=Object.entries(data.network.interfaces).map(([name,addresses])=>{
+        const row=document.createElement('div'), label=document.createElement('strong'), values=document.createElement('span')
+        row.className='interface'; label.textContent=name; values.textContent=addresses.map(a=>a.address).join(', ')||'Sin direcciones'
+        row.append(label,values)
+        return row
+      })
+      $('interfaces').replaceChildren(...interfaceRows)
+      cpuHistory.push(data.cpu.percent); if(cpuHistory.length>60) cpuHistory.shift(); drawChart()
+    } catch {
+      $('status').textContent='● Sin conexión'; $('status').className='offline'
+    }
+  }
+  update(); setInterval(update,1000); window.addEventListener('resize',drawChart)
+</script>
+</body>
+</html>
